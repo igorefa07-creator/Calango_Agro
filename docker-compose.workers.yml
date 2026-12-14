@@ -1,0 +1,30 @@
+# Workers: podem rodar na mesma máquina do server ou em outra (ver README).
+name: calango-workers
+
+x-ambiente: &ambiente
+  PREFECT_API_URL: ${CALANGO_PREFECT_API_URL:-http://prefect-server:4200/api}
+  CALANGO_DB_URL: ${CALANGO_DB_URL:-postgresql://calango:${CALANGO_DB_PASSWORD:-calango}@postgres-dados:5432/calango}
+
+services:
+  deploy-flows:   # roda uma vez: schema de auditoria, work pool, deployments e Automation
+    build: .
+    image: calango-agro-worker:1.0
+    command: python deploy.py
+    environment: *ambiente
+
+  worker:
+    image: calango-agro-worker:1.0   # mesma imagem construída acima, com o código dos flows
+    pull_policy: never
+    command: prefect worker start --pool calango-agro-pool --type process
+    environment: *ambiente
+    depends_on:
+      deploy-flows:
+        condition: service_completed_successfully
+    deploy:
+      replicas: 2
+    restart: unless-stopped
+
+networks:
+  default:
+    name: calango-net
+    external: true

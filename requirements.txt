@@ -1,0 +1,4 @@
+# o Prefect 3.7.6 já vem na imagem base
+requests>=2.32.4,<3
+psycopg[binary]>=3.2,<4
+tzdata
